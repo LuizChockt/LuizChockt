@@ -4,7 +4,7 @@
   <img src="./assets/identity/profile-octocat.webp" alt="Luiz Chockt — Python, automation and developer tools." width="1200">
 </picture>
 
-[Português (Brasil)](./README.pt-BR.md)
+[Português (Brasil)](./README.pt-BR.md) · [Python tools](#projects) · [Try the web demos](#web-projects)
 
 # Hi, I'm Luiz.
 
