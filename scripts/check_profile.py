@@ -25,22 +25,36 @@ class ProfileLinks(HTMLParser):
             self.targets.append(attrs["srcset"])
 
 
+def prose(source):
+    text = source.read_text(encoding="utf-8")
+    return re.sub(r"```.*?```", "", text, flags=re.S)
+
+
+def heading_ids(source):
+    """Section links in this profile use simple headings or linked project names."""
+    for title in re.findall(r"^#{1,6} +(.+)$", prose(source), re.M):
+        title = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", title)
+        yield re.sub(r"[^\w -]", "", title.strip().lower()).replace(" ", "-")
+
+
 def check_target(source, target):
     url = urlsplit(target)
-    if url.scheme or url.netloc or not url.path:
+    if url.scheme or url.netloc:
         return
-    resolved = (source.parent / unquote(url.path)).resolve()
+    resolved = (source.parent / unquote(url.path)).resolve() if url.path else source
     if not resolved.is_relative_to(ROOT) or not resolved.exists():
         raise ValueError(f"Invalid local target in {source.name}: {target}")
+    if url.fragment and resolved.suffix == ".md":
+        if unquote(url.fragment) not in heading_ids(resolved):
+            raise ValueError(f"Missing section in {source.name}: {target}")
 
 
 def main():
     for name in ("README.md", "README.pt-BR.md", "docs/MAINTENANCE.md", "docs/VISUAL_IDENTITY.md"):
         source = ROOT / name
-        text = source.read_text(encoding="utf-8")
+        text = prose(source)
         parser = ProfileLinks()
         parser.feed(text)
-        text = re.sub(r"```.*?```", "", text, flags=re.S)
         for target in parser.targets + re.findall(r"\]\(([^\s)]+)\)", text):
             check_target(source, target)
 
